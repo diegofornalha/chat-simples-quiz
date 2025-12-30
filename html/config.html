@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuracao RAG - Claude Chat</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        :root {
+            --bg-page: #faf9f5;
+            --bg-card: #fff;
+            --bg-hover: #faf9f5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6b6b6b;
+            --text-muted: #9a9a9a;
+            --border: #e5e4df;
+            --primary: #1a1a1a;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+        body {
+            overflow: auto;
+            background: var(--bg-page);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        .container {
+            height: auto;
+            min-height: 100vh;
+            padding: 32px;
+            padding-bottom: 64px;
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--bg-page);
+        }
+        .page-header {
+            margin-bottom: 24px;
+        }
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-family: Georgia, serif;
+            margin: 0 0 8px;
+        }
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 15px;
+            margin: 0;
+        }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 16px;
+            transition: color 0.2s;
+        }
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        /* Cards */
+        .config-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-hover);
+        }
+        .card-header h2 {
+            font-size: 16px;
+            color: var(--text-primary);
+            font-weight: 600;
+            margin: 0;
+        }
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-item {
+            background: var(--bg-hover);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .stat-link {
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .stat-link:hover {
+            background: var(--bg-card);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-elevated);
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-badge.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+        .status-badge.empty {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+        }
+        .status-badge.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        /* Config Info */
+        .config-info {
+            display: grid;
+            gap: 0.75rem;
+        }
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .config-row:last-child {
+            border-bottom: none;
+        }
+        .config-label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+        .config-value {
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-family: monospace;
+        }
+
+        /* Danger Zone */
+        .danger-zone {
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .danger-zone .card-header {
+            background: rgba(239, 68, 68, 0.05);
+            border-bottom-color: rgba(239, 68, 68, 0.3);
+        }
+        .danger-zone h2 {
+            color: #ef4444;
+        }
+        .danger-description {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+        .danger-btn {
+            background: #ef4444;
+            border: none;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+        .danger-btn:hover {
+            background: #dc2626;
+        }
+        .danger-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        /* Action Button */
+        .action-btn {
+            border: none;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.15s;
+        }
+        .action-btn.primary {
+            background: #1a1a1a;
+        }
+        .action-btn.primary:hover:not(:disabled) {
+            background: #333;
+        }
+        .action-btn:disabled {
+            background: #9a9a9a;
+            cursor: not-allowed;
+        }
+
+        /* Watcher Section */
+        .watcher-section {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        .watcher-info {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .watcher-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: rgba(6, 182, 212, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .watcher-content h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0 0 4px;
+        }
+        .watcher-content p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.4;
+        }
+        .watcher-content .tech-info {
+            margin-top: 8px;
+            font-style: italic;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .watcher-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .watcher-status {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .watcher-status.active {
+            color: var(--success);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #10b981;
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Roadmap */
+        .roadmap-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .roadmap-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.2s;
+        }
+        .roadmap-item:last-child {
+            border-bottom: none;
+        }
+        .roadmap-item:hover {
+            background: var(--bg-hover);
+        }
+        .roadmap-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+        .roadmap-icon.search { background: rgba(16, 185, 129, 0.1); }
+        .roadmap-icon.model { background: rgba(139, 92, 246, 0.1); }
+        .roadmap-icon.chunk { background: rgba(245, 158, 11, 0.1); }
+        .roadmap-icon.export { background: rgba(236, 72, 153, 0.1); }
+        .roadmap-icon.schedule { background: rgba(6, 182, 212, 0.1); }
+        .roadmap-content h3 {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+        .roadmap-content p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.4;
+        }
+        .roadmap-badge {
+            font-size: 0.65rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            background: var(--bg-hover);
+            color: var(--text-secondary);
+            margin-left: auto;
+            white-space: nowrap;
+        }
+        .roadmap-badge.planned { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .roadmap-badge.next { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .roadmap-btn {
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            border: none;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .roadmap-btn.primary {
+            background: var(--primary);
+            color: white;
+        }
+        .roadmap-btn.primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+        .roadmap-btn.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid #10b981;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.75rem;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.875rem;
+            display: none;
+            z-index: 1000;
+            box-shadow: var(--shadow-elevated);
+        }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="nav-link" href="new.html">
+            <span>&#8592;</span> Voltar ao Chat
+        </a>
+
+        <header class="page-header">
+            <h1>Configuração RAG</h1>
+            <p class="subtitle">Gerencie a base de conhecimento</p>
+        </header>
+
+        <!-- Status Card -->
+        <div class="config-card">
+            <div class="card-header">
+                <h2>Status da Base</h2>
+                <span class="status-badge empty" id="status-badge">Carregando...</span>
+            </div>
+            <div class="card-body">
+                <div class="stats-grid" id="stats-grid">
+                    <a href="documents_rag.html" class="stat-item stat-link" title="Ver documentos">
+                        <div class="stat-value" id="stat-docs">-</div>
+                        <div class="stat-label">Documentos →</div>
+                    </a>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-embeddings">-</div>
+                        <div class="stat-label">Embeddings</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-size">-</div>
+                        <div class="stat-label">Tamanho</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-content">-</div>
+                        <div class="stat-label">Conteudo</div>
+                    </div>
+                </div>
+
+                <div class="config-info">
+                    <div class="config-row">
+                        <span class="config-label">Caminho do Banco</span>
+                        <span class="config-value" id="config-path">-</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">Modelo de Embedding</span>
+                        <span class="config-value" id="config-model">-</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">Tamanho do Chunk</span>
+                        <span class="config-value" id="config-chunk">-</span>
+                    </div>
+                    <div class="config-row">
+                        <span class="config-label">Overlap</span>
+                        <span class="config-value" id="config-overlap">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Maintenance Actions -->
+        <div class="config-card">
+            <div class="card-header">
+                <h2>Ações de Manutenção</h2>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <button class="action-btn primary" id="reingest-docs-btn" onclick="reingestDocs()" style="width: 100%; margin-bottom: 0.5rem; background: #00a85d;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            Reingestar Documentos
+                        </button>
+                        <span style="color: var(--text-secondary); font-size: 0.75rem; display: block;">
+                            PDFs e documentos da pasta ingest/
+                        </span>
+                    </div>
+                    <div style="flex: 1; min-width: 280px;">
+                        <button class="action-btn primary" id="reingest-btn" onclick="reingestBackend()" style="width: 100%; margin-bottom: 0.5rem;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 4 23 10 17 10"/>
+                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                            </svg>
+                            Reingestar Backend
+                        </button>
+                        <span style="color: var(--text-secondary); font-size: 0.75rem; display: block;">
+                            Arquivos Python do projeto
+                        </span>
+                    </div>
+                    <div style="flex: 1; min-width: 280px;">
+                        <button class="action-btn primary" id="reingest-sdk-btn" onclick="reingestSDK()" style="width: 100%; margin-bottom: 0.5rem;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                                <line x1="12" y1="22.08" x2="12" y2="12"/>
+                            </svg>
+                            Reingestar Claude SDK
+                        </button>
+                        <span style="color: var(--text-secondary); font-size: 0.75rem; display: block;">
+                            Documentação do Agent SDK
+                        </span>
+                    </div>
+                </div>
+                <div id="reingest-docs-output" style="display: none; margin-top: 1rem; padding: 1rem; background: var(--bg-hover); border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow-y: auto;"></div>
+                <div id="reingest-output" style="display: none; margin-top: 1rem; padding: 1rem; background: var(--bg-hover); border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow-y: auto;"></div>
+                <div id="reingest-sdk-output" style="display: none; margin-top: 1rem; padding: 1rem; background: var(--bg-hover); border-radius: 8px; font-family: 'SF Mono', Monaco, monospace; font-size: 12px; white-space: pre-wrap; max-height: 300px; overflow-y: auto;"></div>
+
+                <!-- Reindexação Automática -->
+                <div class="watcher-section">
+                    <div class="watcher-info">
+                        <div class="watcher-icon">⏰</div>
+                        <div class="watcher-content">
+                            <h3>Reindexação Automática</h3>
+                            <p>Monitora mudanças em arquivos Python e executa reingestão automaticamente (cooldown: 5s).</p>
+                            <p class="tech-info">Tecnologia: Watchdog (filesystem monitoring)</p>
+                        </div>
+                    </div>
+                    <div class="watcher-controls">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="watcher-toggle" onchange="toggleWatcher(this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span id="watcher-status-text" class="watcher-status">Desativado</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="config-card danger-zone">
+            <div class="card-header">
+                <h2>Zona de Perigo</h2>
+            </div>
+            <div class="card-body">
+                <p class="danger-description">
+                    Apagar o banco de dados RAG remove permanentemente todos os documentos indexados
+                    e seus embeddings. Esta acao nao pode ser desfeita.
+                </p>
+                <button class="danger-btn" id="delete-btn" onclick="deleteDatabase()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        <line x1="10" y1="11" x2="10" y2="17"/>
+                        <line x1="14" y1="11" x2="14" y2="17"/>
+                    </svg>
+                    Apagar Banco RAG
+                </button>
+            </div>
+        </div>
+
+        <!-- Roadmap -->
+        <div class="config-card">
+            <div class="card-header">
+                <h2>Roadmap de Funcionalidades</h2>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <ul class="roadmap-list">
+                    <li class="roadmap-item">
+                        <div class="roadmap-icon model">🧠</div>
+                        <div class="roadmap-content">
+                            <h3>Selecao de Modelo de Embedding</h3>
+                            <p>Escolher entre BGE Small (rapido), Base (balanceado) ou Large (maior precisao).</p>
+                            <p style="margin-top: 0.5rem; font-style: italic; color: var(--text-muted);">Tecnologia: FastEmbed (Qdrant) - ja integrado</p>
+                        </div>
+                        <span class="roadmap-badge planned">Planejado</span>
+                    </li>
+                    <li class="roadmap-item">
+                        <div class="roadmap-icon chunk">📏</div>
+                        <div class="roadmap-content">
+                            <h3>Configuracao de Chunking</h3>
+                            <p>Ajustar tamanho dos chunks, overlap e estrategia (fixo, sentenca, paragrafo, semantico).</p>
+                            <p style="margin-top: 0.5rem; font-style: italic; color: var(--text-muted);">Tecnologia: Chonkie ou LangChain TextSplitters</p>
+                        </div>
+                        <span class="roadmap-badge planned">Planejado</span>
+                    </li>
+                    <li class="roadmap-item">
+                        <div class="roadmap-icon export">📦</div>
+                        <div class="roadmap-content">
+                            <h3>Export/Import de Base</h3>
+                            <p>Exportar base de conhecimento para backup ou importar de outra instancia.</p>
+                            <p style="margin-top: 0.5rem; font-style: italic; color: var(--text-muted);">Tecnologia: SQLite dump/restore nativo + JSON export</p>
+                        </div>
+                        <span class="roadmap-badge planned">Planejado</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+
+        async function getApiKey() {
+            let apiKey = localStorage.getItem('chat_api_key') || '';
+            if (!apiKey) {
+                try {
+                    const resp = await fetch(`${API_BASE}/`);
+                    const data = await resp.json();
+                    if (data.dev_key) {
+                        apiKey = data.dev_key;
+                        localStorage.setItem('chat_api_key', apiKey);
+                    }
+                } catch (e) {
+                    console.warn('Could not get API key');
+                }
+            }
+            return apiKey;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        async function loadConfig() {
+            try {
+                const resp = await fetch(`${API_BASE}/rag/config`);
+                const data = await resp.json();
+
+                // Update status badge
+                const badge = document.getElementById('status-badge');
+                if (data.stats.total_documents > 0) {
+                    badge.textContent = 'Ativo';
+                    badge.className = 'status-badge active';
+                } else {
+                    badge.textContent = 'Vazio';
+                    badge.className = 'status-badge empty';
+                }
+
+                // Update stats
+                document.getElementById('stat-docs').textContent = data.stats.total_documents || 0;
+                document.getElementById('stat-embeddings').textContent = data.stats.total_embeddings || 0;
+                document.getElementById('stat-size').textContent = data.db_size_human || '0 B';
+                document.getElementById('stat-content').textContent = formatBytes(data.stats.total_size_bytes || 0);
+
+                // Update config info
+                document.getElementById('config-path').textContent = data.db_path.split('/').slice(-2).join('/');
+                document.getElementById('config-model').textContent = data.embedding_model;
+                document.getElementById('config-chunk').textContent = `${data.chunk_size} palavras`;
+                document.getElementById('config-overlap').textContent = `${data.chunk_overlap} palavras`;
+
+                // Enable/disable delete button
+                const deleteBtn = document.getElementById('delete-btn');
+                deleteBtn.disabled = !data.db_exists;
+
+            } catch (err) {
+                console.error('Error loading config:', err);
+                document.getElementById('status-badge').textContent = 'Erro';
+                document.getElementById('status-badge').className = 'status-badge error';
+            }
+        }
+
+        async function reingestDocs() {
+            const btn = document.getElementById('reingest-docs-btn');
+            const output = document.getElementById('reingest-docs-output');
+            const originalText = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;margin:0"></div> Reingestando...';
+            output.style.display = 'block';
+            output.textContent = '⏳ Processando documentos da pasta ingest/...\n';
+
+            try {
+                const apiKey = await getApiKey();
+                const resp = await fetch(`${API_BASE}/rag/reingest/docs`, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    output.style.background = 'rgba(16, 185, 129, 0.1)';
+                    output.textContent = `✓ Documentos reingeridos!\n\n${data.output}`;
+                    showToast('Documentos reingeridos com sucesso', 'success');
+                    setTimeout(() => loadConfig(), 1000);
+                } else {
+                    output.style.background = 'rgba(239, 68, 68, 0.1)';
+                    output.textContent = '✗ ERRO:\n' + (data.error || data.output || 'Falha desconhecida');
+                    showToast('Erro na reingestão', 'error');
+                }
+            } catch (err) {
+                output.style.background = 'rgba(239, 68, 68, 0.1)';
+                output.textContent = '✗ ERRO: ' + err.message;
+                showToast('Erro: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function reingestBackend() {
+            const btn = document.getElementById('reingest-btn');
+            const output = document.getElementById('reingest-output');
+            const originalText = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;margin:0"></div> Reingestando...';
+            output.style.display = 'block';
+            output.textContent = '⏳ Analisando arquivos do backend...\n';
+
+            try {
+                const apiKey = await getApiKey();
+                const resp = await fetch(`${API_BASE}/rag/reingest`, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    const scriptOutput = data.output;
+
+                    // Check if no changes
+                    if (scriptOutput.includes('Nenhum arquivo modificado')) {
+                        output.style.background = 'rgba(59, 130, 246, 0.1)';
+                        output.textContent = '✓ Base já está atualizada!\n\nNenhum arquivo foi modificado desde a última ingestão.';
+                        showToast('Base RAG já está atualizada - nenhuma mudança detectada', 'success');
+                    } else {
+                        // Extract summary info
+                        const processedMatch = scriptOutput.match(/Arquivos processados:\s*(\d+)/);
+                        const updatedMatch = scriptOutput.match(/Novos\/Atualizados:\s*(\d+)/);
+                        const totalMatch = scriptOutput.match(/Total documentos:\s*(\d+)/);
+
+                        const processed = processedMatch ? processedMatch[1] : '?';
+                        const updated = updatedMatch ? updatedMatch[1] : '?';
+                        const total = totalMatch ? totalMatch[1] : '?';
+
+                        output.style.background = 'rgba(16, 185, 129, 0.1)';
+                        output.textContent = `✓ Reingestão concluída!\n\n📊 Resumo:\n  • ${updated} arquivo(s) atualizado(s)\n  • ${total} documentos totais na base\n\n${scriptOutput}`;
+                        showToast(`Reingestão concluída: ${updated} arquivo(s) atualizado(s)`, 'success');
+                    }
+
+                    // Reload stats after 1 second
+                    setTimeout(() => loadConfig(), 1000);
+                } else {
+                    output.style.background = 'rgba(239, 68, 68, 0.1)';
+                    output.textContent = '✗ ERRO:\n' + (data.error || data.output || 'Falha desconhecida');
+                    showToast('Erro na reingestão', 'error');
+                }
+            } catch (err) {
+                output.style.background = 'rgba(239, 68, 68, 0.1)';
+                output.textContent = '✗ ERRO: ' + err.message;
+                showToast('Erro ao reingestar: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function deleteDatabase() {
+            const btn = document.getElementById('delete-btn');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;margin:0"></div> Apagando...';
+
+            try {
+                const apiKey = await getApiKey();
+                const resp = await fetch(`${API_BASE}/rag/reset`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast('Banco RAG apagado com sucesso!', 'success');
+                    loadConfig(); // Reload stats
+                } else {
+                    showToast('Erro ao apagar banco: ' + (data.detail || 'Falha desconhecida'), 'error');
+                }
+            } catch (err) {
+                showToast('Erro ao apagar banco: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function reingestSDK() {
+            const btn = document.getElementById('reingest-sdk-btn');
+            const output = document.getElementById('reingest-sdk-output');
+            const originalText = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;margin:0"></div> Reingestando SDK...';
+            output.style.display = 'block';
+            output.textContent = '⏳ Processando Claude Agent SDK...\n';
+
+            try {
+                const apiKey = await getApiKey();
+                const resp = await fetch(`${API_BASE}/rag/reingest/sdk`, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    const scriptOutput = data.output;
+
+                    // Extract summary
+                    const processedMatch = scriptOutput.match(/Arquivos processados:\s*(\d+)/);
+                    const updatedMatch = scriptOutput.match(/Novos\/Atualizados:\s*(\d+)/);
+                    const totalMatch = scriptOutput.match(/Total documentos:\s*(\d+)/);
+
+                    const processed = processedMatch ? processedMatch[1] : '?';
+                    const updated = updatedMatch ? updatedMatch[1] : '?';
+                    const total = totalMatch ? totalMatch[1] : '?';
+
+                    output.style.background = 'rgba(16, 185, 129, 0.1)';
+                    output.textContent = `✓ SDK ingerido com sucesso!\n\n📊 Resumo:\n  • ${updated} arquivo(s) do SDK adicionado(s)\n  • ${total} documentos totais na base\n\n${scriptOutput}`;
+                    showToast(`Claude SDK adicionado: ${updated} arquivo(s)`, 'success');
+
+                    // Reload stats
+                    setTimeout(() => loadConfig(), 1000);
+                } else {
+                    output.style.background = 'rgba(239, 68, 68, 0.1)';
+                    output.textContent = '✗ ERRO:\n' + (data.error || data.output || 'Falha desconhecida');
+                    showToast('Erro ao reingestar SDK', 'error');
+                }
+            } catch (err) {
+                output.style.background = 'rgba(239, 68, 68, 0.1)';
+                output.textContent = '✗ ERRO: ' + err.message;
+                showToast('Erro: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function toggleWatcher(enabled) {
+            const statusText = document.getElementById('watcher-status-text');
+            const toggle = document.getElementById('watcher-toggle');
+
+            try {
+                const apiKey = await getApiKey();
+                const endpoint = enabled ? '/rag/watcher/start' : '/rag/watcher/stop';
+
+                const resp = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                const data = await resp.json();
+
+                if (data.success) {
+                    if (enabled) {
+                        statusText.textContent = 'Ativo - monitorando mudanças';
+                        statusText.classList.add('active');
+                        showToast('Watchdog ativado - monitorando arquivos', 'success');
+                    } else {
+                        statusText.textContent = 'Desativado';
+                        statusText.classList.remove('active');
+                        showToast('Watchdog desativado', 'success');
+                    }
+                } else {
+                    showToast('Erro ao ' + (enabled ? 'ativar' : 'desativar') + ' watchdog', 'error');
+                    toggle.checked = !enabled;
+                }
+            } catch (err) {
+                showToast('Erro: ' + err.message, 'error');
+                toggle.checked = !enabled;
+            }
+        }
+
+        async function loadWatcherStatus() {
+            try {
+                const resp = await fetch(`${API_BASE}/rag/watcher/status`);
+                const data = await resp.json();
+
+                const toggle = document.getElementById('watcher-toggle');
+                const statusText = document.getElementById('watcher-status-text');
+
+                if (data.active) {
+                    toggle.checked = true;
+                    statusText.textContent = 'Ativo - monitorando mudanças';
+                    statusText.classList.add('active');
+                } else {
+                    toggle.checked = false;
+                    statusText.textContent = 'Desativado';
+                    statusText.classList.remove('active');
+                }
+            } catch (err) {
+                console.warn('Não foi possível carregar status do watcher:', err);
+            }
+        }
+
+        // Load on page load
+        loadConfig();
+        loadWatcherStatus();
+    </script>
+</body>
+</html>

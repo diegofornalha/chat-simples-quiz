@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Claude Simples</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script>
+        (function() {
+            try {
+                const stored = localStorage.getItem('claude_chat_theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = stored || (prefersDark ? 'dark' : 'light');
+                document.documentElement.dataset.theme = theme;
+            } catch (err) {
+                console.warn('Theme init error', err);
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="container">
+        <!-- Navigation Link -->
+        <a class="nav-link-top" href="recents.html" title="Ver conversas recentes">💬 Recentes</a>
+
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <div class="chat-toolbar">
+                <div class="toolbar-left">
+                    <a id="history-link" class="toolbar-link" href="recents.html" title="Ver conversas recentes">💬 Recentes</a>
+                    <a id="outputs-link" class="toolbar-link" href="artifacts-my.html" title="Ver artefatos criados">🧩 Artefatos</a>
+                    <a id="audit-link" class="toolbar-link" href="audit.html" title="Ver auditoria de tools">📊 Audit</a>
+                    <button id="new-chat-btn" class="toolbar-link new-chat-btn" style="border: none; cursor: pointer; font: inherit;" title="Iniciar novo bate-papo">✨ Novo bate-papo</button>
+                </div>
+                <div class="toolbar-right">
+                    <select id="model-select" class="model-select" title="Selecionar modelo Claude">
+                        <option value="haiku">⚡ Haiku 4.5</option>
+                        <option value="sonnet">🎯 Sonnet 4.5</option>
+                        <option value="opus" selected>🧠 Opus 4.5</option>
+                    </select>
+                    <span id="active-model" class="active-model-badge" title="Modelo ativo no backend">--</span>
+                    <span id="status" class="status-pill">🟡</span>
+                </div>
+            </div>
+            <div id="messages" class="messages">
+            </div>
+
+            <!-- Typing indicator estilo Claude.ai -->
+            <div id="typing-indicator" class="typing-indicator" style="display: none;">
+                <svg class="typing-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/>
+                </svg>
+                <div class="typing-info">
+                    <span class="typing-text">Elaborando resposta...</span>
+                    <span id="response-timer" class="response-timer"></span>
+                </div>
+                <button id="stop-btn" class="stop-button" onclick="stopRequest()">Parar</button>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-container">
+            <textarea
+                id="message-input"
+                placeholder="Digite sua mensagem..."
+                rows="1"
+            ></textarea>
+            <button id="send-button" class="send-button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M12 19V5M5 12l7-7 7 7"/>
+                </svg>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // Remove any debug elements that might exist
+        (function() {
+            // Remove debug panel if it exists
+            const debugPanel = document.getElementById('debug-visual-panel');
+            if (debugPanel) debugPanel.remove();
+            
+            // Remove debug toggle button if it exists
+            const debugToggle = document.getElementById('debug-toggle-btn');
+            if (debugToggle) debugToggle.remove();
+            
+            // Remove debug styles if they exist
+            const debugStyles = document.querySelectorAll('style');
+            debugStyles.forEach(style => {
+                if (style.textContent && style.textContent.includes('debug-visual-panel')) {
+                    style.remove();
+                }
+            });
+        })();
+    </script>
+    <script src="../js/debug.js"></script>
+    <script src="../js/templates.js"></script>
+    <script src="../js/metrics.js"></script>
+    <script src="../js/search.js"></script>
+    <script src="../js/notifications.js"></script>
+    <script src="../js/autosave.js"></script>
+    <script src="../js/tool-indicator.js"></script>
+    <script src="../js/shortcuts.js"></script>
+    <script src="../js/app.js"></script>
+</body>
+</html>

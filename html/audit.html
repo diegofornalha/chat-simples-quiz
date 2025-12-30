@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit - Claude Simples</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        body {
+            overflow: auto;
+        }
+        .container {
+            height: auto;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .dashboard-header h1 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .session-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            background: var(--success);
+            color: white;
+            font-weight: 500;
+        }
+        .session-badge.warning {
+            background: var(--warning);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: var(--shadow-elevated);
+        }
+        .stat-card h3 {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .stat-card .sub {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-elevated);
+            overflow: hidden;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-hover);
+        }
+        .section-header h2 {
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .section-body {
+            padding: 1.25rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            background: var(--bg-hover);
+        }
+        td {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:hover td {
+            background: var(--bg-hover);
+        }
+        .tool-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-family: monospace;
+            background: var(--primary);
+            color: white;
+        }
+        .tool-badge.error {
+            background: var(--error);
+        }
+        .duration {
+            color: var(--warning);
+            font-family: monospace;
+            font-weight: 500;
+        }
+        .timestamp {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+        .params {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        .refresh-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: background 0.2s;
+        }
+        .refresh-btn:hover {
+            background: var(--primary-dark);
+        }
+        .chart-container {
+            height: 150px;
+            display: flex;
+            align-items: flex-end;
+            gap: 0.5rem;
+            padding: 1rem 0;
+        }
+        .chart-bar {
+            flex: 1;
+            background: linear-gradient(to top, var(--primary), var(--primary-dark));
+            border-radius: 6px 6px 0 0;
+            min-height: 4px;
+            position: relative;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .chart-bar:hover {
+            opacity: 0.85;
+        }
+        .chart-bar .tooltip {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-primary);
+            color: var(--bg-card);
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            z-index: 10;
+            box-shadow: var(--shadow-elevated);
+        }
+        .chart-bar:hover .tooltip {
+            display: block;
+        }
+        .chart-label {
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: 0.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 2.5rem;
+            color: var(--text-secondary);
+        }
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2.5rem;
+            color: var(--text-secondary);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.75rem;
+        }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        .status-ok { color: var(--success); font-weight: 500; }
+        .status-error { color: var(--error); font-weight: 500; }
+        .status-pending { color: var(--warning); font-weight: 500; }
+
+        /* Debug Section Styles */
+        .debug-container {
+            background: var(--bg-hover);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        .debug-summary {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .debug-stat {
+            background: var(--bg-card);
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            border: 1px solid var(--border);
+        }
+        .debug-timeline {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .debug-entry {
+            padding: 0.5rem 0.75rem;
+            border-left: 3px solid var(--primary);
+            margin-bottom: 0.5rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            background: var(--bg-card);
+            border-radius: 0 4px 4px 0;
+        }
+        .debug-entry.pre_hook { border-left-color: #f59e0b; }
+        .debug-entry.post_hook { border-left-color: #10b981; }
+        .debug-entry.file_write { border-left-color: #3b82f6; }
+        .debug-entry.stream { border-left-color: #8b5cf6; }
+        .debug-entry.temp_file { border-left-color: #ec4899; }
+        .debug-entry-time {
+            color: var(--text-secondary);
+            margin-right: 0.5rem;
+        }
+        .debug-entry-type {
+            font-weight: bold;
+            margin-right: 0.5rem;
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            background: var(--bg-hover);
+        }
+        .tool-debug-details {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-hover);
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-family: monospace;
+        }
+        .tool-debug-toggle {
+            cursor: pointer;
+            color: var(--primary);
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+        }
+        .tool-debug-toggle:hover {
+            text-decoration: underline;
+        }
+        .debug-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            background: var(--primary);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="nav-link" href="new.html" style="margin-bottom: 1rem; display: inline-flex;">
+            <span>&#8592;</span> Voltar ao Chat
+        </a>
+
+        <header class="dashboard-header">
+            <h1>
+                Audit Dashboard
+                <span class="session-badge" id="session-badge">Carregando...</span>
+            </h1>
+            <button class="refresh-btn" onclick="refreshAll()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                Atualizar
+            </button>
+        </header>
+
+        <div class="stats-grid" id="stats-grid">
+            <div class="stat-card">
+                <h3>Total de Chamadas</h3>
+                <div class="value" id="stat-total">-</div>
+                <div class="sub" id="stat-session">Session: -</div>
+            </div>
+            <div class="stat-card">
+                <h3>Erros</h3>
+                <div class="value" id="stat-errors">-</div>
+                <div class="sub">Taxa de erro: <span id="stat-error-rate">-</span></div>
+            </div>
+            <div class="stat-card">
+                <h3>Latencia Media</h3>
+                <div class="value" id="stat-latency">-</div>
+                <div class="sub">ms por chamada</div>
+            </div>
+            <div class="stat-card">
+                <h3>Tools Distintas</h3>
+                <div class="value" id="stat-tools">-</div>
+                <div class="sub" id="stat-top-tool">Top: -</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2>Chamadas por Tool</h2>
+            </div>
+            <div class="section-body">
+                <div class="chart-container" id="tools-chart">
+                    <div class="loading"><div class="spinner"></div>Carregando...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2>Tool Calls da Sessao</h2>
+                <span id="records-count" style="color: var(--text-secondary); font-size: 0.875rem;">-</span>
+            </div>
+            <div class="section-body" style="padding: 0;">
+                <table id="calls-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Tool</th>
+                            <th>Duracao</th>
+                            <th>Parametros</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calls-tbody">
+                        <tr><td colspan="5" class="loading"><div class="spinner"></div>Carregando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Debug CLI Section -->
+        <div class="section">
+            <div class="section-header">
+                <h2>Debug CLI</h2>
+                <span id="debug-status" class="debug-badge">Carregando...</span>
+            </div>
+            <div class="section-body">
+                <div id="debug-container" class="debug-container">
+                    <div class="debug-summary" id="debug-summary">
+                        <div class="loading"><div class="spinner"></div>Carregando debug...</div>
+                    </div>
+                    <div class="debug-timeline" id="debug-timeline"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+
+        // Get session_id from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        let sessionId = urlParams.get('session_id');
+
+        // Se não tiver session_id na URL, mostra "Sem sessao" (não busca do servidor)
+        async function initSession() {
+            const badge = document.getElementById('session-badge');
+            if (!sessionId) {
+                // Sem session_id na URL = sem sessão selecionada
+                badge.textContent = 'Sem sessao';
+                badge.classList.add('warning');
+                console.log('📊 Audit sem session_id - mostrando "Sem sessao"');
+
+                /* DESABILITADO: Não buscar sessão automaticamente do servidor
+                try {
+                    const res = await fetch(`${API_BASE}/session/current`);
+                    const data = await res.json();
+                    if (data.active && data.session_id) {
+                        sessionId = data.session_id;
+                        // Mostra "vazio" quando não há tool calls ainda
+                        badge.textContent = 'vazio';
+                        badge.classList.add('warning');
+                    } else {
+                        // Sem sessão ativa
+                        badge.textContent = 'Sem sessão';
+                        badge.classList.add('warning');
+                    }
+                } catch (err) {
+                    console.warn('Não foi possível obter sessão atual');
+                    badge.textContent = 'Sem sessão';
+                    badge.classList.add('warning');
+                }
+                */
+            } else {
+                badge.textContent = sessionId.substring(0, 8) + '...';
+                badge.classList.remove('warning');
+            }
+            return true;
+        }
+
+        function buildUrl(endpoint) {
+            const url = `${API_BASE}${endpoint}`;
+            return sessionId ? `${url}${endpoint.includes('?') ? '&' : '?'}session_id=${sessionId}` : url;
+        }
+
+        async function fetchStats() {
+            // Não buscar stats se não houver session_id
+            if (!sessionId) {
+                console.log('📊 Audit: sem session_id, pulando fetchStats');
+                // Limpar gráfico
+                const container = document.getElementById('tools-chart');
+                container.innerHTML = '<div class="empty-state"><p>Selecione uma sessao para ver o grafico</p></div>';
+                return;
+            }
+
+            try {
+                const res = await fetch(buildUrl('/audit/stats'));
+                const data = await res.json();
+
+                const badge = document.getElementById('session-badge');
+
+                if (data.error) {
+                    badge.textContent = 'Sem sessao';
+                    badge.classList.add('warning');
+                    return;
+                }
+
+                // Mostra "vazio" quando não há tool calls ainda
+                if (data.total_calls === 0) {
+                    badge.textContent = 'vazio';
+                    badge.classList.add('warning');
+                } else {
+                    badge.textContent = data.session_id?.substring(0, 8) + '...';
+                    badge.classList.remove('warning');
+                }
+
+                document.getElementById('stat-total').textContent = data.total_calls;
+                // Mostra "vazio" quando não há chamadas ainda
+                const sessionText = data.total_calls === 0 ? 'vazio' : `${data.session_id?.substring(0, 12)}...`;
+                document.getElementById('stat-session').textContent = `Session: ${sessionText}`;
+                document.getElementById('stat-errors').textContent = data.errors;
+                document.getElementById('stat-latency').textContent = data.avg_duration_ms?.toFixed(0) || '0';
+
+                const errorRate = data.total_calls > 0 ? ((data.errors / data.total_calls) * 100).toFixed(1) : 0;
+                document.getElementById('stat-error-rate').textContent = `${errorRate}%`;
+
+                const toolCount = Object.keys(data.by_tool || {}).length;
+                document.getElementById('stat-tools').textContent = toolCount;
+
+                const byTool = data.by_tool || {};
+                const topTool = Object.entries(byTool).sort((a, b) => b[1] - a[1])[0];
+                document.getElementById('stat-top-tool').textContent = topTool ? `Top: ${topTool[0]} (${topTool[1]})` : 'Top: -';
+
+                renderToolsChart(byTool);
+            } catch (err) {
+                console.error('Erro ao buscar stats:', err);
+            }
+        }
+
+        function renderToolsChart(byTool) {
+            const container = document.getElementById('tools-chart');
+            const entries = Object.entries(byTool);
+
+            if (entries.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>Nenhuma chamada registrada ainda</p></div>';
+                return;
+            }
+
+            const maxCount = Math.max(...entries.map(e => e[1]));
+
+            container.innerHTML = entries.map(([tool, count]) => {
+                const height = (count / maxCount) * 100;
+                return `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: stretch;">
+                        <div class="chart-bar" style="height: ${Math.max(height, 8)}%">
+                            <div class="tooltip">${tool}: ${count}</div>
+                        </div>
+                        <div class="chart-label">${tool.replace('_', ' ')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function fetchCalls() {
+            // Não buscar calls se não houver session_id
+            if (!sessionId) {
+                console.log('📊 Audit: sem session_id, pulando fetchCalls');
+                const tbody = document.getElementById('calls-tbody');
+                const countEl = document.getElementById('records-count');
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            <p>Selecione uma sessao para ver as tool calls</p>
+                        </td>
+                    </tr>
+                `;
+                countEl.textContent = '0 registros';
+                return;
+            }
+
+            try {
+                const res = await fetch(buildUrl('/audit/tools?limit=50'));
+                const data = await res.json();
+
+                const tbody = document.getElementById('calls-tbody');
+                const countEl = document.getElementById('records-count');
+
+                // API retorna 'recent' não 'records'
+                const records = data.recent || data.records || [];
+                if (data.error || records.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                <p>Nenhuma chamada registrada ainda</p>
+                            </td>
+                        </tr>
+                    `;
+                    countEl.textContent = '0 registros';
+                    return;
+                }
+
+                countEl.textContent = `${data.count || records.length} registros`;
+
+                tbody.innerHTML = records.map(record => {
+                    const timestamp = new Date(record.started_at * 1000).toLocaleTimeString('pt-BR');
+                    const hasError = !!record.error;
+                    const params = JSON.stringify(record.parameters || {}).substring(0, 80);
+                    const duration = record.duration_ms !== null ? `${record.duration_ms}ms` : '-';
+                    const status = record.status || (hasError ? 'error' : 'success');
+
+                    return `
+                        <tr>
+                            <td class="timestamp">${timestamp}</td>
+                            <td><span class="tool-badge ${hasError ? 'error' : ''}">${record.name}</span></td>
+                            <td class="duration">${duration}</td>
+                            <td class="params" title="${params}">${params}</td>
+                            <td class="${status === 'error' ? 'status-error' : status === 'pending' ? 'status-pending' : 'status-ok'}">${status}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Erro ao buscar calls:', err);
+            }
+        }
+
+        async function fetchDebug() {
+            const statusEl = document.getElementById('debug-status');
+            const summaryEl = document.getElementById('debug-summary');
+            const timelineEl = document.getElementById('debug-timeline');
+
+            if (!sessionId) {
+                statusEl.textContent = 'Sem sessao';
+                summaryEl.innerHTML = '<p style="color: var(--text-secondary);">Selecione uma sessao para ver o debug</p>';
+                timelineEl.innerHTML = '';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/audit/debug/${sessionId}`);
+                const data = await res.json();
+
+                if (!data.found) {
+                    statusEl.textContent = 'Nao encontrado';
+                    summaryEl.innerHTML = '<p style="color: var(--text-secondary);">Nenhum log de debug disponivel para esta sessao.</p>';
+                    timelineEl.innerHTML = '';
+                    return;
+                }
+
+                statusEl.textContent = `${data.count} eventos`;
+
+                // Render summary
+                const summary = data.summary;
+                summaryEl.innerHTML = `
+                    <div class="debug-stat">Total: ${summary.total_events}</div>
+                    <div class="debug-stat">Tools: ${summary.tool_events}</div>
+                    <div class="debug-stat">Arquivos: ${summary.file_writes}</div>
+                    <div class="debug-stat">Streams: ${summary.streams}</div>
+                `;
+
+                // Render timeline (últimos 50, mais recentes primeiro)
+                const entries = data.entries.slice(-50).reverse();
+                timelineEl.innerHTML = entries.map(entry => `
+                    <div class="debug-entry ${entry.event_type || ''}">
+                        <span class="debug-entry-time">${entry.timestamp.split('T')[1].replace('Z', '')}</span>
+                        ${entry.event_type ? `<span class="debug-entry-type">[${entry.event_type}]</span>` : ''}
+                        ${entry.tool_name ? `<strong>${entry.tool_name}:</strong> ` : ''}
+                        ${entry.message.substring(0, 120)}${entry.message.length > 120 ? '...' : ''}
+                    </div>
+                `).join('');
+
+            } catch (err) {
+                console.error('Erro ao carregar debug:', err);
+                statusEl.textContent = 'Erro';
+                summaryEl.innerHTML = '<p style="color: var(--error);">Erro ao carregar debug</p>';
+            }
+        }
+
+        function toggleDebug(el) {
+            const details = el.nextElementSibling;
+            if (details.style.display === 'none') {
+                details.style.display = 'block';
+                el.textContent = el.textContent.replace('+', '-');
+            } else {
+                details.style.display = 'none';
+                el.textContent = el.textContent.replace('-', '+');
+            }
+        }
+
+        function refreshAll() {
+            fetchStats();
+            fetchCalls();
+            fetchDebug();
+        }
+
+        // Initial load with session check
+        (async function() {
+            const shouldContinue = await initSession();
+            if (shouldContinue) {
+                refreshAll();
+                // Auto-refresh every 10 seconds
+                setInterval(refreshAll, 10000);
+            }
+        })();
+    </script>
+</body>
+</html>

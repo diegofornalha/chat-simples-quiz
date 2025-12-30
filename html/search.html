@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Busca RAG - Claude Chat</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        body {
+            overflow: auto;
+        }
+        .container {
+            height: auto;
+            min-height: 100vh;
+            padding: 2rem;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-header h1 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+        }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+        .nav-link:hover {
+            color: var(--primary);
+        }
+
+        /* Search Box */
+        .search-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .search-form {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+        .search-input-group {
+            flex: 1;
+        }
+        .search-input-group label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .top-k-input {
+            width: 80px;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            text-align: center;
+        }
+        .search-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .search-btn:hover {
+            background: #2563eb;
+        }
+        .search-btn:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+        }
+
+        /* Results */
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .results-header h2 {
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .results-count {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        .results-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .result-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+        .result-card:hover {
+            border-color: var(--primary);
+        }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: var(--bg-hover);
+            border-bottom: 1px solid var(--border);
+        }
+        .result-source {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+        .result-score {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .score-bar {
+            width: 60px;
+            height: 6px;
+            background: var(--bg-primary);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            border-radius: 3px;
+        }
+        .score-value {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+        .result-content {
+            padding: 1.25rem;
+        }
+        .result-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .result-text mark {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--text-primary);
+            padding: 0 0.2rem;
+            border-radius: 2px;
+        }
+        .result-meta {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        /* History */
+        .search-history {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+        .history-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+        .history-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .history-chip {
+            padding: 0.35rem 0.75rem;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .history-chip:hover {
+            background: var(--bg-card);
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="nav-link" href="config.html" style="margin-bottom: 1rem; display: inline-flex;">
+            <span>&#8592;</span> Voltar para Config RAG
+        </a>
+
+        <header class="page-header">
+            <h1>Teste de Busca Semantica</h1>
+        </header>
+
+        <!-- Search Box -->
+        <div class="search-card">
+            <form class="search-form" onsubmit="doSearch(event)">
+                <div class="search-input-group">
+                    <label>Consulta</label>
+                    <input type="text" class="search-input" id="search-query"
+                           placeholder="Digite sua pergunta ou termos de busca..."
+                           autofocus>
+                </div>
+                <div class="search-input-group" style="flex: 0;">
+                    <label>Top K</label>
+                    <input type="number" class="top-k-input" id="top-k" value="5" min="1" max="20">
+                </div>
+                <button type="submit" class="search-btn" id="search-btn">
+                    Buscar
+                </button>
+            </form>
+
+            <div class="search-history" id="search-history" style="display: none;">
+                <div class="history-label">Buscas recentes</div>
+                <div class="history-chips" id="history-chips"></div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results-container">
+            <div class="empty-state">
+                <div class="empty-state-icon">🔍</div>
+                <p>Digite uma consulta para buscar na base de conhecimento</p>
+                <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);">
+                    A busca semantica encontra documentos por significado, nao apenas palavras-chave
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+        let searchHistory = JSON.parse(localStorage.getItem('rag_search_history') || '[]');
+
+        function renderHistory() {
+            if (searchHistory.length === 0) {
+                document.getElementById('search-history').style.display = 'none';
+                return;
+            }
+
+            document.getElementById('search-history').style.display = 'block';
+            document.getElementById('history-chips').innerHTML = searchHistory
+                .slice(0, 5)
+                .map(q => `<span class="history-chip" onclick="searchFromHistory('${q.replace(/'/g, "\\'")}')">${q}</span>`)
+                .join('');
+        }
+
+        function addToHistory(query) {
+            searchHistory = searchHistory.filter(q => q !== query);
+            searchHistory.unshift(query);
+            searchHistory = searchHistory.slice(0, 10);
+            localStorage.setItem('rag_search_history', JSON.stringify(searchHistory));
+            renderHistory();
+        }
+
+        function searchFromHistory(query) {
+            document.getElementById('search-query').value = query;
+            doSearch();
+        }
+
+        function highlightTerms(text, query) {
+            const terms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
+            let result = text;
+
+            terms.forEach(term => {
+                const regex = new RegExp(`(${term})`, 'gi');
+                result = result.replace(regex, '<mark>$1</mark>');
+            });
+
+            return result;
+        }
+
+        async function doSearch(event) {
+            if (event) event.preventDefault();
+
+            const query = document.getElementById('search-query').value.trim();
+            const topK = parseInt(document.getElementById('top-k').value) || 5;
+
+            if (!query) return;
+
+            const btn = document.getElementById('search-btn');
+            const container = document.getElementById('results-container');
+
+            btn.disabled = true;
+            btn.textContent = 'Buscando...';
+
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Buscando documentos relevantes...
+                </div>
+            `;
+
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch(
+                    `${API_BASE}/rag/search/test?query=${encodeURIComponent(query)}&top_k=${topK}`
+                );
+                const data = await response.json();
+
+                const elapsed = Math.round(performance.now() - startTime);
+
+                addToHistory(query);
+
+                if (data.error) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">⚠️</div>
+                            <p>Erro: ${data.error}</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (data.results.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📭</div>
+                            <p>Nenhum resultado encontrado para "${query}"</p>
+                            <p style="font-size: 0.8rem; margin-top: 0.5rem; color: var(--text-muted);">
+                                Tente termos diferentes ou mais genericos
+                            </p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const resultsHtml = data.results.map((r, i) => {
+                    const scorePercent = Math.min(r.score * 100, 100);
+                    const highlightedContent = highlightTerms(r.content, query);
+
+                    return `
+                        <div class="result-card">
+                            <div class="result-header">
+                                <div class="result-source">#${i + 1} ${r.source}</div>
+                                <div class="result-score">
+                                    <div class="score-bar">
+                                        <div class="score-fill" style="width: ${scorePercent}%"></div>
+                                    </div>
+                                    <span class="score-value">${r.score.toFixed(4)}</span>
+                                </div>
+                            </div>
+                            <div class="result-content">
+                                <div class="result-text">${highlightedContent}</div>
+                                ${r.metadata ? `
+                                    <div class="result-meta">
+                                        ${Object.entries(r.metadata).map(([k, v]) =>
+                                            `<span><strong>${k}:</strong> ${v}</span>`
+                                        ).join('')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                container.innerHTML = `
+                    <div class="results-header">
+                        <h2>Resultados</h2>
+                        <div>
+                            <span class="results-count">${data.count} documento(s) encontrado(s)</span>
+                            <span class="results-time"> em ${elapsed}ms</span>
+                        </div>
+                    </div>
+                    ${resultsHtml}
+                `;
+
+            } catch (err) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <p>Erro ao buscar: ${err.message}</p>
+                    </div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Buscar';
+            }
+        }
+
+        // Init
+        renderHistory();
+
+        // Enter to search
+        document.getElementById('search-query').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') doSearch(e);
+        });
+    </script>
+</body>
+</html>

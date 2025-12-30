@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Renda Extra Ton</title>
+    <!-- Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Primary */
+            --primary: #00a85d;
+            --primary-text: #ffffff;
+            --primary-hover: #009152;
+
+            /* Secondary */
+            --secondary: #ddeee4;
+            --secondary-text: #244233;
+
+            /* Base */
+            --bg-base: #f1f9f4;
+
+            /* Muted */
+            --muted: #e7efea;
+            --muted-text: #628473;
+
+            /* Destructive */
+            --destructive: #df3a3a;
+            --destructive-text: #ffffff;
+
+            /* Border & Input */
+            --border: #cfe2d7;
+            --input-bg: #d9e8df;
+            --focus-ring: #00a85d;
+
+            /* Legacy aliases */
+            --primary-green: #00a85d;
+            --light-green: #00c46b;
+            --bg-green: #ddeee4;
+            --bg-green-dark: #cfe2d7;
+            --error-red: #df3a3a;
+            --text-dark: #244233;
+            --text-gray: #628473;
+            --bg-light: #f1f9f4;
+            --white: #ffffff;
+            --border-gray: #cfe2d7;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(180deg, #e8f5ed 0%, #f8fcf9 100%);
+            min-height: 100vh;
+            color: var(--secondary-text);
+        }
+
+        .quiz-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .quiz-header {
+            padding: 1.5rem 1.5rem 1rem;
+            background: transparent;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .progress-info #progress-text {
+            color: var(--secondary-text);
+            font-weight: 500;
+        }
+
+        .progress-percent {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .progress-bar-container {
+            height: 6px;
+            background: rgba(0, 168, 93, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 3px;
+        }
+
+        /* Question Dots */
+        .question-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 1rem 1rem 1.25rem;
+            background: transparent;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(0, 168, 93, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dot.current {
+            background: var(--primary);
+            width: 24px;
+            border-radius: 5px;
+        }
+
+        .dot.correct {
+            background: var(--primary);
+        }
+
+        .dot.incorrect {
+            background: var(--destructive);
+        }
+
+        /* Main Content */
+        .quiz-content {
+            flex: 1;
+            padding: 0 1rem 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .question-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .question-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .question-icon svg {
+            width: 24px;
+            height: 24px;
+            color: var(--white);
+        }
+
+        .question-meta {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .question-number {
+            font-size: 0.9rem;
+            color: var(--muted-text);
+            margin-bottom: 0.25rem;
+            font-weight: 400;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: #1a1a1a;
+        }
+
+        /* Options */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .option-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+            padding: 1rem 1.125rem;
+            background: var(--white);
+            border: 1.5px solid #e5e5e5;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-size: 1rem;
+            color: #333;
+        }
+
+        .option-btn:hover:not(:disabled):not(.selected) {
+            border-color: var(--primary);
+            background: rgba(0, 168, 93, 0.04);
+        }
+
+        .option-btn.selected {
+            border-color: var(--primary);
+            background: rgba(0, 168, 93, 0.06);
+        }
+
+        .option-btn.correct {
+            border-color: var(--primary);
+            background: rgba(0, 168, 93, 0.08);
+        }
+
+        .option-btn.incorrect {
+            border-color: var(--destructive);
+            background: rgba(223, 58, 58, 0.06);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-letter {
+            width: 40px;
+            height: 40px;
+            background: #f5f5f5;
+            color: #666;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled):not(.selected) .option-letter {
+            background: rgba(0, 168, 93, 0.12);
+            color: var(--primary);
+        }
+
+        .option-btn.selected .option-letter,
+        .option-btn.correct .option-letter {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .option-btn.incorrect .option-letter {
+            background: var(--destructive);
+            color: var(--white);
+        }
+
+        .option-text {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .check-icon {
+            width: 22px;
+            height: 22px;
+            color: var(--primary);
+            display: none;
+        }
+
+        .option-btn.selected .check-icon,
+        .option-btn.correct .check-icon {
+            display: block;
+        }
+
+        /* Feedback */
+        .feedback-card {
+            background: rgba(0, 168, 93, 0.08);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-top: 1rem;
+            animation: slideUp 0.3s ease;
+        }
+
+        .feedback-card.incorrect {
+            background: rgba(223, 58, 58, 0.08);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .feedback-header {
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .feedback-icon {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback-card.incorrect .feedback-icon {
+            background: var(--destructive);
+        }
+
+        .feedback-icon svg {
+            width: 16px;
+            height: 16px;
+            color: var(--white);
+        }
+
+        .feedback-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .feedback-card.incorrect .feedback-title {
+            color: var(--destructive);
+        }
+
+        .feedback-text {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #555;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .feedback-text .bulb {
+            flex-shrink: 0;
+        }
+
+        /* Chat Area */
+        .chat-area {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            min-height: 120px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            min-height: 80px;
+            max-height: 40vh;
+            overflow-y: auto;
+            margin-bottom: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .chat-message {
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            max-width: 90%;
+            animation: slideUp 0.25s ease;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+
+        .chat-message.bot {
+            background: #f5f5f5;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #333;
+        }
+
+        .chat-message.user {
+            background: var(--primary);
+            color: var(--white);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .chat-input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.75rem 1rem;
+            border: 1.5px solid #e5e5e5;
+            border-radius: 20px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s ease;
+            background: var(--white);
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary);
+        }
+
+        .chat-input::placeholder {
+            color: #999;
+        }
+
+        .chat-send-btn {
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            background: var(--primary);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .chat-send-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .chat-send-btn svg {
+            width: 20px;
+            height: 20px;
+            color: var(--white);
+        }
+
+        /* Responsivo - telas menores e zoom */
+        @media (max-width: 480px), (max-height: 600px) {
+            .quiz-content {
+                padding: 0 0.75rem 0.75rem;
+                gap: 0.75rem;
+            }
+
+            .question-card {
+                padding: 1.25rem;
+                border-radius: 20px;
+            }
+
+            .question-text {
+                font-size: 1.1rem;
+            }
+
+            .chat-area {
+                padding: 0.875rem;
+                border-radius: 14px;
+            }
+
+            .chat-messages {
+                max-height: 50vh;
+            }
+
+            .chat-message {
+                font-size: 0.9rem;
+                padding: 0.625rem 0.875rem;
+                max-width: 95%;
+            }
+
+            .chat-input {
+                padding: 0.625rem 0.875rem;
+                font-size: 1rem;
+            }
+
+            .chat-send-btn {
+                width: 40px;
+                height: 40px;
+                min-width: 40px;
+            }
+
+            .chat-send-btn svg {
+                width: 18px;
+                height: 18px;
+            }
+
+            .quiz-footer {
+                padding: 0.75rem;
+            }
+
+            .next-btn {
+                padding: 0.875rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        /* Zoom alto / telas muito pequenas */
+        @media (max-width: 360px) {
+            .chat-message {
+                font-size: 0.85rem;
+                padding: 0.5rem 0.75rem;
+            }
+
+            .option-btn {
+                padding: 0.875rem 1rem;
+            }
+
+            .option-letter {
+                width: 36px;
+                height: 36px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Footer - oculto quando botão inline está ativo */
+        .quiz-footer {
+            display: none;
+        }
+
+        /* Botão Próxima Pergunta - inline após chat */
+        .next-btn {
+            width: 100%;
+            padding: 1rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            transition: all 0.2s ease;
+            margin-top: 0.5rem;
+        }
+
+        .next-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke-width: 2.5;
+        }
+
+        .next-btn:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .next-btn:disabled {
+            background: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .inline-next-btn {
+            margin-top: 0.75rem;
+        }
+
+        /* Mini loading indicator (para transições entre perguntas) */
+        .mini-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 2rem;
+            color: var(--muted-text);
+        }
+
+        .mini-loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 168, 93, 0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results */
+        .results-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .results-icon {
+            font-size: 3.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .results-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .results-score {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0.75rem 0;
+        }
+
+        .results-message {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #666;
+            margin-bottom: 1.25rem;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 0.75rem 1.25rem;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .restart-btn {
+            padding: 0.875rem 2rem;
+            background: var(--white);
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+            border-radius: 24px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .restart-btn:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .results-tip {
+            background: rgba(0, 168, 93, 0.08);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.95rem;
+            color: var(--secondary-text);
+            line-height: 1.5;
+        }
+
+        .results-tip.perfect {
+            background: linear-gradient(135deg, rgba(0, 168, 93, 0.15) 0%, rgba(0, 196, 107, 0.1) 100%);
+        }
+
+        .results-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .results-regulamento {
+            margin-top: 0;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 0.75rem 1rem;
+            background: #f5f5f5;
+            border-radius: 12px;
+            width: fit-content;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Career Trail */
+        .career-trail {
+            display: none; /* Ocultar por padrão para design limpo */
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: transparent;
+            flex-wrap: wrap;
+        }
+
+        .career-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.35rem 0.65rem;
+            background: rgba(0, 168, 93, 0.1);
+            border-radius: 16px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--muted-text);
+            transition: all 0.2s ease;
+        }
+
+        .career-badge.active {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .career-badge .emoji {
+            font-size: 0.9rem;
+        }
+
+        /* Welcome Screen */
+        .welcome-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, #e8f5ed 0%, #f8fcf9 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .welcome-screen.hiding {
+            animation: fadeOut 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .welcome-card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            text-align: center;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            max-width: 400px;
+            margin: 1rem;
+            animation: slideUp 0.5s ease;
+        }
+
+        .welcome-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--light-green) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2.5rem;
+        }
+
+        .welcome-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--secondary-text);
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-subtitle {
+            font-size: 1.1rem;
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .welcome-description {
+            font-size: 0.95rem;
+            color: var(--muted-text);
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .welcome-features {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            text-align: left;
+        }
+
+        .welcome-feature {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--secondary-text);
+        }
+
+        .welcome-feature-icon {
+            width: 28px;
+            height: 28px;
+            background: rgba(0, 168, 93, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.9rem;
+        }
+
+        .welcome-loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .welcome-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0, 168, 93, 0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .welcome-loading-text {
+            font-size: 0.9rem;
+            color: var(--muted-text);
+        }
+
+        .regulamento-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        .regulamento-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .regulamento-btn.outline {
+            background: transparent;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+        }
+
+        .regulamento-btn.outline:hover {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        /* Error state */
+        .error-card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .error-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--destructive);
+            margin-bottom: 0.5rem;
+        }
+
+        .error-message {
+            color: #666;
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+            font-size: 0.9rem;
+        }
+
+        .retry-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--destructive);
+            color: var(--white);
+            border: none;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .retry-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Scrollbar customizada */
+        .chat-messages::-webkit-scrollbar,
+        .quiz-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track,
+        .quiz-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb,
+        .quiz-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 168, 93, 0.3);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Welcome Screen - Mostrada enquanto carrega P1 -->
+    <div class="welcome-screen" id="welcome-screen">
+        <div class="welcome-card">
+            <div class="welcome-icon">🎯</div>
+            <div class="welcome-title">Bem-vindo ao Quiz!</div>
+            <div class="welcome-subtitle">Renda Extra Ton</div>
+            <div class="welcome-description">
+                Teste seus conhecimentos sobre o programa e descubra seu nivel na trilha de carreira.
+            </div>
+            <div class="welcome-features">
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">📝</div>
+                    <span>10 perguntas de multipla escolha</span>
+                </div>
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">💬</div>
+                    <span>Chat de duvidas em cada pergunta</span>
+                </div>
+                <div class="welcome-feature">
+                    <div class="welcome-feature-icon">🏆</div>
+                    <span>Ranking baseado no seu desempenho</span>
+                </div>
+            </div>
+            <div class="welcome-loading">
+                <div class="welcome-spinner"></div>
+                <div class="welcome-loading-text">Preparando seu quiz...</div>
+            </div>
+            <a href="https://drive.google.com/file/d/1IGdnWI8CD4ltMSM5bJ5RN4sjP5Tu0REO/view"
+               target="_blank"
+               class="regulamento-btn">
+                📋 Consultar Regulamento
+            </a>
+        </div>
+    </div>
+
+    <div class="quiz-wrapper">
+        <!-- Header -->
+        <div class="quiz-header">
+            <div class="progress-info">
+                <span id="progress-text">Pergunta 1 de 10</span>
+                <span class="progress-percent" id="progress-percent">0% completo</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Question Dots -->
+        <div class="question-dots" id="question-dots"></div>
+
+        <!-- Career Trail -->
+        <div class="career-trail" id="career-trail">
+            <div class="career-badge" data-rank="iniciante">
+                <span class="emoji">🌱</span>
+                <span>Iniciante</span>
+            </div>
+            <div class="career-badge" data-rank="especialista_i">
+                <span class="emoji">📚</span>
+                <span>Esp. I</span>
+            </div>
+            <div class="career-badge" data-rank="especialista_ii">
+                <span class="emoji">⭐</span>
+                <span>Esp. II</span>
+            </div>
+            <div class="career-badge" data-rank="especialista_iii">
+                <span class="emoji">🌟</span>
+                <span>Esp. III</span>
+            </div>
+            <div class="career-badge" data-rank="embaixador">
+                <span class="emoji">🏆</span>
+                <span>Embaixador</span>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="quiz-content" id="quiz-content">
+            <!-- Conteúdo será renderizado pelo JavaScript -->
+        </div>
+
+        <!-- Footer -->
+        <div class="quiz-footer" id="quiz-footer" style="display: none;">
+            <button class="next-btn" id="next-btn" disabled>
+                Próxima Pergunta
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+
+        // Gerar UUID válido para sessão do quiz
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Session ID único para esta sessão do quiz
+        const quizSessionId = generateUUID();
+        console.log('[Quiz] Session ID:', quizSessionId);
+
+        // =====================================================
+        // LAZY GENERATION - Quiz com carregamento instantâneo
+        // =====================================================
+
+        // Quiz state
+        let quizId = null;  // ID do quiz no backend
+        let questionsCache = {};  // Cache local de perguntas
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let maxScore = 0;
+        let userAnswers = [];
+        let answerResults = [];
+        let selectedAnswer = null;
+        let hasAnswered = false;
+        const TOTAL_QUESTIONS = 10;
+
+        // DOM Elements
+        const quizContent = document.getElementById('quiz-content');
+        const quizFooter = document.getElementById('quiz-footer');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const questionDots = document.getElementById('question-dots');
+
+        // SVG Icons
+        const icons = {
+            chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>`,
+            check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <polyline points="20 6 9 17 4 12"/>
+            </svg>`,
+            x: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>`,
+            send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>`
+        };
+
+        // Get API Key
+        async function getApiKey() {
+            let apiKey = localStorage.getItem('chat_api_key') || '';
+            if (!apiKey) {
+                try {
+                    const response = await fetch(`${API_BASE}/rag/dev-key`);
+                    const data = await response.json();
+                    if (data.dev_key) {
+                        apiKey = data.dev_key;
+                        localStorage.setItem('chat_api_key', apiKey);
+                    }
+                } catch (e) {
+                    console.warn('Failed to get dev key:', e);
+                }
+            }
+            return apiKey;
+        }
+
+        // Buscar pergunta do backend (com cache)
+        async function getQuestion(index) {
+            // Verificar cache local
+            if (questionsCache[index]) {
+                console.log(`[Quiz] Pergunta ${index} do cache`);
+                return questionsCache[index];
+            }
+
+            // Buscar do backend
+            console.log(`[Quiz] Buscando pergunta ${index} do backend...`);
+            const apiKey = await getApiKey();
+            const response = await fetch(`${API_BASE}/quiz/question/${quizId}/${index}`, {
+                headers: { 'X-API-Key': apiKey }
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.detail || `Erro ao buscar pergunta ${index}`);
+            }
+
+            const question = await response.json();
+            questionsCache[index] = question;
+            return question;
+        }
+
+        // Mostrar mini loading (para transições)
+        function showMiniLoading() {
+            quizContent.innerHTML = `
+                <div class="mini-loading">
+                    <div class="mini-loading-spinner"></div>
+                    <span>Carregando próxima pergunta...</span>
+                </div>
+            `;
+        }
+
+        // =====================================================
+        // INICIALIZAÇÃO - Quiz com P1 instantânea
+        // =====================================================
+
+        // Initialize quando página carrega
+        window.addEventListener('load', startQuiz);
+
+        // Função para esconder a tela de boas-vindas
+        function hideWelcomeScreen() {
+            const welcomeScreen = document.getElementById('welcome-screen');
+            if (welcomeScreen) {
+                welcomeScreen.classList.add('hiding');
+                // Remove do DOM após a animação
+                setTimeout(() => {
+                    welcomeScreen.remove();
+                }, 400); // Tempo da animação fadeOut
+            }
+        }
+
+        async function startQuiz() {
+            console.log('[Quiz] Iniciando com lazy generation...');
+
+            // 1. Inicializar dots imediatamente
+            initializeDots();
+
+            // 2. Welcome screen já está visível, não precisa do mini loading
+            // A welcome screen cobre tudo enquanto carrega
+
+            try {
+                const apiKey = await getApiKey();
+
+                // Chamar /quiz/start - retorna P1 instantaneamente e inicia geração em background
+                const response = await fetch(`${API_BASE}/quiz/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    }
+                });
+
+                if (!response.ok) throw new Error(`Erro: ${response.statusText}`);
+
+                const data = await response.json();
+                quizId = data.quiz_id;
+
+                // Cachear P1
+                questionsCache[1] = data.first_question;
+
+                console.log(`[Quiz] Quiz iniciado: ${quizId}`);
+                console.log('[Quiz] P1 carregada, geração de P2-P10 em background...');
+
+                // Mostrar P1 imediatamente
+                showQuestion(data.first_question);
+
+                // Esconder welcome screen com animação
+                hideWelcomeScreen();
+
+            } catch (error) {
+                console.error('Erro ao iniciar quiz:', error);
+                hideWelcomeScreen(); // Esconde welcome screen mesmo em erro
+                showError(error.message);
+            }
+        }
+
+        function initializeDots() {
+            questionDots.innerHTML = '';
+            for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                if (i === 0) dot.classList.add('current');
+                questionDots.appendChild(dot);
+            }
+        }
+
+        function updateDots() {
+            const dots = questionDots.querySelectorAll('.dot');
+            dots.forEach((dot, idx) => {
+                dot.classList.remove('current', 'correct', 'incorrect');
+                if (idx < answerResults.length) {
+                    dot.classList.add(answerResults[idx] ? 'correct' : 'incorrect');
+                }
+                if (idx === currentQuestionIndex) {
+                    dot.classList.add('current');
+                }
+            });
+        }
+
+        function updateProgress() {
+            const total = TOTAL_QUESTIONS;
+            const current = currentQuestionIndex + 1;
+            const percent = Math.round((currentQuestionIndex / total) * 100);
+
+            progressText.textContent = `Pergunta ${current} de ${total}`;
+            progressPercent.textContent = `${percent}% completo`;
+            progressBar.style.width = `${percent}%`;
+        }
+
+        function showQuestion(question) {
+            hasAnswered = false;
+            selectedAnswer = null;
+            nextBtn.disabled = true;
+            updateProgress();
+            updateDots();
+
+            // Calcular maxScore baseado nas perguntas respondidas
+            if (question.points) {
+                maxScore += question.points;
+            }
+
+            quizContent.innerHTML = `
+                <div class="question-card">
+                    <div class="question-header">
+                        <div class="question-icon">${icons.chat}</div>
+                        <div class="question-meta">
+                            <div class="question-number">Pergunta ${question.id}</div>
+                            <div class="question-text">${question.question}</div>
+                        </div>
+                    </div>
+                    <div class="options-list" id="options-list">
+                        ${question.options.map((opt, idx) => `
+                            <button class="option-btn" data-index="${idx}">
+                                <span class="option-letter">${opt.label}</span>
+                                <span class="option-text">${opt.text}</span>
+                                <span class="check-icon">${icons.check}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="feedback-container"></div>
+                </div>
+
+                <div class="chat-area">
+                    <div class="chat-messages" id="chat-messages">
+                        <div class="chat-message bot">Tem alguma duvida sobre esta pergunta? Posso ajudar antes de voce responder!</div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" class="chat-input" id="chat-input" placeholder="Digite sua duvida aqui...">
+                        <button class="chat-send-btn" id="chat-send-btn">${icons.send}</button>
+                    </div>
+                </div>
+
+                <button class="next-btn inline-next-btn" id="inline-next-btn" disabled>
+                    Próxima Pergunta
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            `;
+
+            // Add event listeners
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', () => selectAnswer(parseInt(btn.dataset.index)));
+            });
+
+            document.getElementById('chat-send-btn').addEventListener('click', sendChatMessage);
+            document.getElementById('chat-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendChatMessage();
+            });
+
+            // Event listener para o botão inline
+            document.getElementById('inline-next-btn').addEventListener('click', handleNextQuestion);
+        }
+
+        function selectAnswer(index) {
+            if (hasAnswered) return;
+
+            hasAnswered = true;
+            selectedAnswer = index;
+            userAnswers.push(index);
+
+            // Buscar pergunta atual do cache (índice é baseado em 1)
+            const question = questionsCache[currentQuestionIndex + 1];
+            const isCorrect = index === question.correct_index;
+            answerResults.push(isCorrect);
+
+            if (isCorrect) score += question.points;
+
+            // Update UI
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === index) {
+                    btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+                }
+                if (idx === question.correct_index && !isCorrect) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            // Show feedback
+            const feedbackContainer = document.getElementById('feedback-container');
+            const feedbackClass = isCorrect ? '' : 'incorrect';
+            const feedbackIcon = isCorrect ? icons.check : icons.x;
+            const feedbackTitle = isCorrect ? 'Resposta correta!' : 'Resposta incorreta';
+
+            let feedbackText = question.explanation;
+            if (!isCorrect) {
+                const correctOpt = question.options[question.correct_index];
+                feedbackText = `A resposta correta e: ${correctOpt.label}) ${correctOpt.text}. ${question.explanation}`;
+            }
+
+            feedbackContainer.innerHTML = `
+                <div class="feedback-card ${feedbackClass}">
+                    <div class="feedback-header">
+                        <div class="feedback-icon">${feedbackIcon}</div>
+                        <div class="feedback-title">${feedbackTitle}</div>
+                    </div>
+                    <div class="feedback-text">
+                        <span class="bulb">💡</span>
+                        <span>${feedbackText}</span>
+                    </div>
+                </div>
+            `;
+
+            updateDots();
+
+            // Habilitar botão inline
+            const inlineBtn = document.getElementById('inline-next-btn');
+            if (inlineBtn) {
+                inlineBtn.disabled = false;
+                inlineBtn.innerHTML = currentQuestionIndex < TOTAL_QUESTIONS - 1
+                    ? `Próxima Pergunta <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`
+                    : `Ver Resultado <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatMessages = document.getElementById('chat-messages');
+
+            // Add user message
+            chatMessages.innerHTML += `<div class="chat-message user">${message}</div>`;
+            input.value = '';
+
+            // Show typing indicator
+            chatMessages.innerHTML += `<div class="typing-indicator" id="typing"><span></span><span></span><span></span></div>`;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const apiKey = await getApiKey();
+                const question = questionsCache[currentQuestionIndex + 1];
+
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    },
+                    body: JSON.stringify({
+                        message: `[CONTEXTO DO QUIZ]
+Pergunta atual: "${question.question}"
+Opções: ${question.options.map(o => `${o.label}) ${o.text}`).join(' | ')}
+
+[DÚVIDA DO USUÁRIO]
+${message}
+
+[INSTRUÇÕES - IMPORTANTE]
+1. Ajude o usuário a ENTENDER o conceito por trás da pergunta
+2. NÃO revele qual é a resposta correta
+3. NÃO diga que "não existe" algo se você não tiver certeza absoluta
+4. Se não souber a resposta exata, diga "consulte o regulamento oficial"
+5. NUNCA contradiga as opções apresentadas na pergunta
+6. Seja breve (2-3 frases) e educativo
+7. Ajude o usuário a raciocinar, não dê a resposta pronta`,
+                        session_id: quizSessionId
+                    })
+                });
+
+                const data = await response.json();
+
+                // Remove typing indicator
+                document.getElementById('typing')?.remove();
+
+                // Add bot response (render markdown)
+                const botResponse = data.response || 'Desculpe, nao consegui processar sua pergunta.';
+                const renderedResponse = typeof marked !== 'undefined' ? marked.parse(botResponse) : botResponse;
+                chatMessages.innerHTML += `<div class="chat-message bot">${renderedResponse}</div>`;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } catch (error) {
+                document.getElementById('typing')?.remove();
+                chatMessages.innerHTML += `<div class="chat-message bot">Desculpe, ocorreu um erro. Tente novamente.</div>`;
+            }
+        }
+
+        function showResults() {
+            // Atualizar progresso para 100% ao finalizar
+            progressText.textContent = `Pergunta ${TOTAL_QUESTIONS} de ${TOTAL_QUESTIONS}`;
+            progressPercent.textContent = `100% completo`;
+            progressBar.style.width = `100%`;
+
+            const percentage = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+            const correctCount = answerResults.filter(r => r).length;
+
+            let rank, rankIcon, rankTitle, rankMessage;
+            if (percentage >= 96) {
+                rank = 'embaixador';
+                rankIcon = '🏆';
+                rankTitle = 'Embaixador';
+                rankMessage = 'Dominio total! Voce esta pronto para ser um verdadeiro embaixador!';
+            } else if (percentage >= 86) {
+                rank = 'especialista_iii';
+                rankIcon = '🌟';
+                rankTitle = 'Especialista III';
+                rankMessage = 'Excelente! Voce possui conhecimento profundo do programa.';
+            } else if (percentage >= 71) {
+                rank = 'especialista_ii';
+                rankIcon = '⭐';
+                rankTitle = 'Especialista II';
+                rankMessage = 'Muito bem! Voce compreende bem as regras do programa.';
+            } else if (percentage >= 51) {
+                rank = 'especialista_i';
+                rankIcon = '📚';
+                rankTitle = 'Especialista I';
+                rankMessage = 'Bom trabalho! Voce tem uma base solida sobre o programa.';
+            } else {
+                rank = 'iniciante';
+                rankIcon = '🌱';
+                rankTitle = 'Iniciante';
+                rankMessage = 'Continue estudando! O conhecimento vem com dedicacao.';
+            }
+
+            // Update career trail
+            document.querySelectorAll('.career-badge').forEach(badge => {
+                badge.classList.remove('active');
+                if (badge.dataset.rank === rank) badge.classList.add('active');
+            });
+
+            // Botões e mensagem extra para quem não acertou 100%
+            const showRegulamento = percentage < 100;
+            const regulamentoSection = showRegulamento ? `
+                <div class="results-tip">
+                    💡 Tente novamente e consulte o regulamento para melhorar seu resultado!
+                </div>
+                <div class="results-buttons">
+                    <button class="restart-btn" onclick="location.reload()">🔄 Tentar Novamente</button>
+                    <a href="https://drive.google.com/file/d/1IGdnWI8CD4ltMSM5bJ5RN4sjP5Tu0REO/view"
+                       target="_blank"
+                       class="regulamento-btn outline results-regulamento">
+                        📋 Consultar Regulamento
+                    </a>
+                </div>
+            ` : `
+                <div class="results-tip perfect">
+                    🎉 Parabens! Voce dominou completamente o regulamento!
+                </div>
+                <button class="restart-btn" onclick="location.reload()">🔄 Fazer Novamente</button>
+            `;
+
+            quizContent.innerHTML = `
+                <div class="results-card">
+                    <div class="results-icon">${rankIcon}</div>
+                    <div class="results-title">${rankTitle}</div>
+                    <div class="results-score">${correctCount}/${TOTAL_QUESTIONS}</div>
+                    <div class="results-message">${rankMessage}</div>
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <div class="stat-value">${score}/${maxScore}</div>
+                            <div class="stat-label">Pontos</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${percentage}%</div>
+                            <div class="stat-label">Aproveitamento</div>
+                        </div>
+                    </div>
+                    ${regulamentoSection}
+                </div>
+            `;
+
+            quizFooter.style.display = 'none';
+        }
+
+        function showError(message, autoReload = false) {
+            const buttonText = autoReload ? 'Recarregando...' : 'Tentar Novamente';
+            const buttonDisabled = autoReload ? 'disabled' : '';
+            quizContent.innerHTML = `
+                <div class="error-card">
+                    <div class="error-icon">${autoReload ? '🔄' : '❌'}</div>
+                    <div class="error-title">${autoReload ? 'Reiniciando Quiz' : 'Erro ao carregar quiz'}</div>
+                    <div class="error-message">${message}</div>
+                    <button class="retry-btn" onclick="location.reload()" ${buttonDisabled}>${buttonText}</button>
+                </div>
+            `;
+        }
+
+        // Envia contexto da pergunta respondida para a sessão (enriquece o contexto)
+        async function sendQuestionContext(question, userAnswerIndex, wasCorrect) {
+            try {
+                const apiKey = await getApiKey();
+                const correctOption = question.options[question.correct_index];
+                const userOption = question.options[userAnswerIndex];
+
+                // Mensagem de contexto que será adicionada à sessão
+                const contextMessage = `[CONTEXTO AUTOMÁTICO - Pergunta ${question.id} do Quiz]
+Pergunta: ${question.question}
+Resposta CORRETA: ${correctOption.label}) ${correctOption.text}
+Resposta do usuário: ${userOption.label}) ${userOption.text} (${wasCorrect ? 'ACERTOU' : 'ERROU'})
+Explicação: ${question.explanation}
+---
+Use esta informação como referência para ajudar o usuário nas próximas perguntas.`;
+
+                // Envia para a sessão silenciosamente (não mostra no chat)
+                await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': apiKey
+                    },
+                    body: JSON.stringify({
+                        message: contextMessage,
+                        session_id: quizSessionId
+                    })
+                });
+
+                console.log(`[Quiz] Contexto da pergunta ${question.id} enviado para sessão`);
+            } catch (error) {
+                console.warn('[Quiz] Erro ao enviar contexto:', error);
+            }
+        }
+
+        // Função para avançar para próxima pergunta (com lazy loading)
+        async function handleNextQuestion() {
+            // Envia contexto da pergunta atual para a sessão antes de avançar
+            const currentQuestion = questionsCache[currentQuestionIndex + 1];
+            const wasCorrect = answerResults[currentQuestionIndex];
+
+            // Envia em background (não bloqueia a navegação)
+            sendQuestionContext(currentQuestion, userAnswers[currentQuestionIndex], wasCorrect);
+
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                showResults();
+            } else {
+                // Mostrar mini loading enquanto busca próxima pergunta
+                showMiniLoading();
+
+                try {
+                    // Buscar próxima pergunta (índice baseado em 1)
+                    const nextQuestion = await getQuestion(currentQuestionIndex + 1);
+                    showQuestion(nextQuestion);
+                } catch (error) {
+                    console.error('[Quiz] Erro ao buscar próxima pergunta:', error);
+
+                    // Se o quiz não foi encontrado (servidor reiniciou), reiniciar
+                    if (error.message && error.message.includes('não encontrado')) {
+                        console.log('[Quiz] Quiz expirou, reiniciando...');
+                        showError('Sessão do quiz expirou. Reiniciando...', true);
+                        setTimeout(() => location.reload(), 2000);
+                        return;
+                    }
+
+                    // Retry automático após 1 segundo
+                    await new Promise(r => setTimeout(r, 1000));
+
+                    try {
+                        const nextQuestion = await getQuestion(currentQuestionIndex + 1);
+                        showQuestion(nextQuestion);
+                    } catch (retryError) {
+                        // Se ainda falhar com quiz não encontrado, reiniciar
+                        if (retryError.message && retryError.message.includes('não encontrado')) {
+                            showError('Sessão do quiz expirou. Reiniciando...', true);
+                            setTimeout(() => location.reload(), 2000);
+                        } else {
+                            showError(`Erro ao carregar pergunta ${currentQuestionIndex + 1}: ${retryError.message}`);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Mantém compatibilidade com footer original (caso seja reativado)
+        nextBtn.addEventListener('click', handleNextQuestion);
+    </script>
+</body>
+</html>

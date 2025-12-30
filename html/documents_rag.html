@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Documentos RAG - Claude Chat</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        body {
+            overflow: auto;
+        }
+        .container {
+            height: auto;
+            min-height: 100vh;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .page-header h1 {
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+        .nav-link:hover {
+            color: var(--primary);
+        }
+        .stats-bar {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .stat {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        .stat strong {
+            color: var(--text-primary);
+        }
+
+        /* Document List */
+        .doc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .doc-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .doc-card:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-elevated);
+        }
+        .doc-card.expanded {
+            border-color: var(--primary);
+        }
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        .doc-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .doc-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            word-break: break-word;
+        }
+        .doc-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        .doc-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        .doc-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .doc-btn {
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-hover);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .doc-btn:hover {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        .doc-btn.danger:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        /* Type Badge */
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        .type-badge.upload {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+        .type-badge.image {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+        .type-badge.pdf {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+        .type-badge.doc {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+        .type-badge.text {
+            background: rgba(107, 114, 128, 0.1);
+            color: #6b7280;
+        }
+        .type-badge.sdk {
+            background: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+        }
+        .type-badge.backend {
+            background: rgba(249, 115, 22, 0.1);
+            color: #f97316;
+        }
+
+        /* Content Preview */
+        .doc-content {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+        .doc-card.expanded .doc-content {
+            display: block;
+        }
+        .content-preview {
+            background: var(--bg-hover);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 400px;
+            overflow-y: auto;
+            color: var(--text-secondary);
+        }
+        .content-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .metadata-item {
+            background: var(--bg-hover);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+        .metadata-item label {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            margin-bottom: 0.25rem;
+        }
+        .metadata-item value {
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: white;
+            font-size: 0.875rem;
+            display: none;
+            z-index: 1000;
+            box-shadow: var(--shadow-elevated);
+        }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.show { display: block; }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="nav-link" href="config.html" style="margin-bottom: 1rem; display: inline-flex;">
+            <span>&#8592;</span> Voltar para Config RAG
+        </a>
+
+        <header class="page-header">
+            <h1>Documentos na Base de Conhecimento</h1>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat">Total: <strong id="total-docs">-</strong> documentos</div>
+            <div class="stat">📦 Claude Agent SDK: <strong id="sdk-count">-</strong></div>
+            <div class="stat">🔧 Backend: <strong id="backend-count">-</strong></div>
+            <div class="stat">📄 Outros: <strong id="other-count">-</strong></div>
+        </div>
+
+        <div id="doc-list" class="doc-list">
+            <div class="loading">
+                <div class="spinner"></div>
+                Carregando documentos...
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001';
+        let documents = [];
+
+        async function getApiKey() {
+            let apiKey = localStorage.getItem('chat_api_key') || '';
+            if (!apiKey) {
+                try {
+                    const resp = await fetch(`${API_BASE}/`);
+                    const data = await resp.json();
+                    if (data.dev_key) {
+                        apiKey = data.dev_key;
+                        localStorage.setItem('chat_api_key', apiKey);
+                    }
+                } catch (e) {}
+            }
+            return apiKey;
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+        }
+
+        function getDocType(doc) {
+            // Detectar Claude Agent SDK pelo nome
+            if (doc.nome?.includes('Claude Agent SDK') || doc.metadata?.sdk === 'claude-agent-sdk-python') {
+                return 'sdk';
+            }
+            // Detectar Backend pelo nome ou metadata
+            if (doc.nome?.startsWith('Backend -') || doc.metadata?.project === 'chat-simples-backend') {
+                return 'backend';
+            }
+            if (doc.metadata?.original_format) {
+                const fmt = doc.metadata.original_format;
+                if (['.png', '.jpg', '.jpeg'].includes(fmt)) return 'image';
+                if (fmt === '.pdf') return 'pdf';
+                if (['.docx', '.doc'].includes(fmt)) return 'doc';
+                if (['.txt', '.md'].includes(fmt)) return 'text';
+            }
+            return 'upload';
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                'image': 'Imagem',
+                'pdf': 'PDF',
+                'doc': 'DOCX',
+                'text': 'Texto',
+                'upload': 'Upload',
+                'sdk': 'SDK',
+                'backend': 'Backend'
+            };
+            return labels[type] || 'Doc';
+        }
+
+        async function loadDocuments() {
+            try {
+                const response = await fetch(`${API_BASE}/rag/documents?limit=100`);
+                const data = await response.json();
+
+                documents = data.documents || [];
+                const total = data.total || 0;
+
+                // Contar por tipo
+                const sdkCount = documents.filter(d => getDocType(d) === 'sdk').length;
+                const backendCount = documents.filter(d => getDocType(d) === 'backend').length;
+                const otherCount = total - sdkCount - backendCount;
+
+                document.getElementById('total-docs').textContent = total;
+                document.getElementById('sdk-count').textContent = sdkCount;
+                document.getElementById('backend-count').textContent = backendCount;
+                document.getElementById('other-count').textContent = otherCount;
+
+                renderDocuments();
+
+            } catch (err) {
+                document.getElementById('doc-list').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <p>Erro ao carregar documentos: ${err.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderDocuments() {
+            const container = document.getElementById('doc-list');
+
+            if (documents.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>Nenhum documento na base de conhecimento</p>
+                        <a href="config.html" class="nav-link" style="justify-content: center; margin-top: 1rem;">
+                            Fazer upload de documentos
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = documents.map(doc => {
+                const type = getDocType(doc);
+                const typeLabel = getTypeLabel(type);
+
+                return `
+                    <div class="doc-card" data-id="${doc.id}" onclick="toggleDoc(${doc.id})">
+                        <div class="doc-header">
+                            <div class="doc-info">
+                                <div class="doc-name">
+                                    <span class="type-badge ${type}">${typeLabel}</span>
+                                    ${doc.nome || 'Sem nome'}
+                                </div>
+                                <div class="doc-meta">
+                                    <span>📅 ${formatDate(doc.criado_em)}</span>
+                                    <span>📦 ${formatBytes(doc.content_length)}</span>
+                                    ${doc.metadata?.original_format ? `<span>📎 ${doc.metadata.original_format}</span>` : ''}
+                                    ${doc.metadata?.app ? `<span>💻 ${doc.metadata.app.split('.').pop()}</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="doc-actions">
+                                <button class="doc-btn danger" onclick="deleteDoc(event, ${doc.id}, '${(doc.nome || '').replace(/'/g, "\\'")}')">
+                                    🗑️ Excluir
+                                </button>
+                            </div>
+                        </div>
+                        <div class="doc-content" id="content-${doc.id}">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Carregando conteudo...
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function toggleDoc(docId) {
+            const card = document.querySelector(`.doc-card[data-id="${docId}"]`);
+            const contentDiv = document.getElementById(`content-${docId}`);
+
+            if (card.classList.contains('expanded')) {
+                card.classList.remove('expanded');
+                return;
+            }
+
+            // Collapse others
+            document.querySelectorAll('.doc-card.expanded').forEach(c => c.classList.remove('expanded'));
+
+            card.classList.add('expanded');
+
+            // Load content if not loaded
+            if (contentDiv.querySelector('.loading')) {
+                try {
+                    const response = await fetch(`${API_BASE}/rag/documents/${docId}`);
+                    const doc = await response.json();
+
+                    let metadataHtml = '';
+                    if (doc.metadata && typeof doc.metadata === 'object') {
+                        metadataHtml = `
+                            <div class="content-label">Metadata</div>
+                            <div class="metadata-grid">
+                                ${Object.entries(doc.metadata).map(([k, v]) => `
+                                    <div class="metadata-item">
+                                        <label>${k}</label>
+                                        <value>${v}</value>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
+
+                    contentDiv.innerHTML = `
+                        ${metadataHtml}
+                        <div class="content-label">Conteudo Extraido (${formatBytes(doc.conteudo?.length || 0)})</div>
+                        <div class="content-preview">${escapeHtml(doc.conteudo || 'Sem conteudo')}</div>
+                    `;
+
+                } catch (err) {
+                    contentDiv.innerHTML = `<p style="color: #ef4444;">Erro ao carregar: ${err.message}</p>`;
+                }
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function deleteDoc(event, docId, docName) {
+            event.stopPropagation();
+
+            try {
+                const apiKey = await getApiKey();
+                const response = await fetch(`${API_BASE}/rag/documents/${docId}`, {
+                    method: 'DELETE',
+                    headers: { 'X-API-Key': apiKey }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('Documento excluido!', 'success');
+                    loadDocuments();
+                } else {
+                    throw new Error(data.detail || 'Falha ao excluir');
+                }
+            } catch (err) {
+                showToast('Erro: ' + err.message, 'error');
+            }
+        }
+
+        // Load on page load
+        loadDocuments();
+    </script>
+</body>
+</html>
